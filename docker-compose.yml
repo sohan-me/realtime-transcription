@@ -1,0 +1,45 @@
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: transcriptor_postgres
+    environment:
+      POSTGRES_USER: transcriptor_user
+      POSTGRES_PASSWORD: Transcription@
+      POSTGRES_DB: transcriptor_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: transcriptor_backend
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgres://transcriptor_user:Transcription@@db:5432/transcriptor_db
+    depends_on:
+      - db
+    volumes:
+      - ./backend:/app
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: transcriptor_frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:8000
+    depends_on:
+      - backend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+      - /app/.next
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
